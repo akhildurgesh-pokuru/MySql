@@ -1,7 +1,5 @@
 # MySql
 
-# MySql
-
 # SQL Coding Task – Address Book System
 
 ## Project Description
