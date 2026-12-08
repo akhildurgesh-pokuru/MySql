@@ -1,0 +1,676 @@
+# Stored Procedures in SQL
+
+## Introduction
+
+A stored procedure is a collection of SQL statements that are stored in a database and can be executed whenever required.
+
+Instead of writing the same SQL queries repeatedly, stored procedures allow developers to write the queries once and execute them multiple times by calling the procedure.
+
+Stored procedures support parameters, conditional statements, loops, variables, exception handling and transaction management.
+
+They help improve code reusability, security, maintainability and database operations.
+
+## Creating a Sample Table
+
+```sql
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(100),
+    department VARCHAR(50),
+    salary DECIMAL(10,2)
+);
+```
+
+## Inserting Sample Data
+
+```sql
+INSERT INTO Employee VALUES
+(101, 'Rahul', 'IT', 50000),
+(102, 'Priya', 'HR', 45000),
+(103, 'Arjun', 'IT', 60000),
+(104, 'Sneha', 'Finance', 55000),
+(105, 'Kiran', 'IT', 65000);
+```
+
+## 1. Creating a Stored Procedure
+
+### Syntax
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE procedure_name()
+BEGIN
+    -- SQL statements
+END //
+
+DELIMITER ;
+```
+
+The DELIMITER command temporarily changes the statement delimiter in the MySQL client so that multiple SQL statements can be written inside the stored procedure.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE GetAllEmployees()
+BEGIN
+    SELECT * FROM Employee;
+END //
+
+DELIMITER ;
+```
+
+### Executing the Procedure
+
+```sql
+CALL GetAllEmployees();
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department | Salary |
+|---|---|---|---|
+| 101 | Rahul | IT | 50000 |
+| 102 | Priya | HR | 45000 |
+| 103 | Arjun | IT | 60000 |
+| 104 | Sneha | Finance | 55000 |
+| 105 | Kiran | IT | 65000 |
+
+The procedure retrieves all employee records whenever it is called.
+
+## 2. Types of Stored Procedure Parameters
+
+Stored procedures support three types of parameters.
+
+| Parameter | Description |
+|---|---|
+| IN | Passes an input value into the procedure |
+| OUT | Returns a value from the procedure |
+| INOUT | Accepts an input value and returns a modified value |
+
+## 3. Stored Procedure with IN Parameter
+
+The IN parameter is used to pass values into a stored procedure.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE GetEmployeesByDepartment(
+    IN dept VARCHAR(50)
+)
+BEGIN
+    SELECT *
+    FROM Employee
+    WHERE department = dept;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL GetEmployeesByDepartment('IT');
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department | Salary |
+|---|---|---|---|
+| 101 | Rahul | IT | 50000 |
+| 103 | Arjun | IT | 60000 |
+| 105 | Kiran | IT | 65000 |
+
+The department name is passed as an input parameter, and the procedure returns employees belonging to that department.
+
+## 4. Stored Procedure with OUT Parameter
+
+The OUT parameter is used to return a value from a stored procedure.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE GetEmployeeCount(
+    OUT total INT
+)
+BEGIN
+    SELECT COUNT(*)
+    INTO total
+    FROM Employee;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL GetEmployeeCount(@employee_count);
+
+SELECT @employee_count AS TotalEmployees;
+```
+
+### Expected Output
+
+| TotalEmployees |
+|---|
+| 5 |
+
+The employee count is stored in the output parameter.
+
+## 5. Stored Procedure with INOUT Parameter
+
+The INOUT parameter accepts an input value, modifies it and returns the updated value.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE IncreaseSalaryValue(
+    INOUT amount DECIMAL(10,2)
+)
+BEGIN
+    SET amount = amount + 5000;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+SET @salary = 50000;
+
+CALL IncreaseSalaryValue(@salary);
+
+SELECT @salary AS UpdatedSalary;
+```
+
+### Expected Output
+
+| UpdatedSalary |
+|---|
+| 55000 |
+
+The procedure modifies the supplied variable. It does not update the Employee table.
+
+## 6. Stored Procedure for Inserting Records
+
+Stored procedures can be used to insert new records into a database.
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE AddEmployee(
+    IN emp_id INT,
+    IN emp_name VARCHAR(100),
+    IN dept VARCHAR(50),
+    IN emp_salary DECIMAL(10,2)
+)
+BEGIN
+    INSERT INTO Employee
+    VALUES (emp_id, emp_name, dept, emp_salary);
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL AddEmployee(
+    106,
+    'Anjali',
+    'HR',
+    48000
+);
+```
+
+### Verification
+
+```sql
+SELECT *
+FROM Employee
+WHERE employee_id = 106;
+```
+
+## 7. Stored Procedure for Updating Records
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE UpdateEmployeeSalary(
+    IN emp_id INT,
+    IN new_salary DECIMAL(10,2)
+)
+BEGIN
+    UPDATE Employee
+    SET salary = new_salary
+    WHERE employee_id = emp_id;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL UpdateEmployeeSalary(101, 70000);
+```
+
+The salary of employee 101 is updated to 70000.
+
+## 8. Stored Procedure for Deleting Records
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE DeleteEmployee(
+    IN emp_id INT
+)
+BEGIN
+    DELETE FROM Employee
+    WHERE employee_id = emp_id;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL DeleteEmployee(106);
+```
+
+The employee with ID 106 is removed from the table.
+
+## 9. Variables in Stored Procedures
+
+Variables are used to temporarily store values inside a stored procedure.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE GetAverageSalary()
+BEGIN
+    DECLARE avg_salary DECIMAL(10,2);
+
+    SELECT AVG(salary)
+    INTO avg_salary
+    FROM Employee;
+
+    SELECT avg_salary AS AverageSalary;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL GetAverageSalary();
+```
+
+The DECLARE statement creates a local variable that is accessible within the procedure block.
+
+## 10. Conditional Statements in Stored Procedures
+
+Stored procedures support IF, ELSEIF and ELSE statements to perform conditional operations.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE CheckSalaryGrade(
+    IN emp_salary DECIMAL(10,2)
+)
+BEGIN
+    IF emp_salary >= 60000 THEN
+        SELECT 'Grade A' AS SalaryGrade;
+
+    ELSEIF emp_salary >= 50000 THEN
+        SELECT 'Grade B' AS SalaryGrade;
+
+    ELSE
+        SELECT 'Grade C' AS SalaryGrade;
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL CheckSalaryGrade(55000);
+```
+
+### Expected Output
+
+| SalaryGrade |
+|---|
+| Grade B |
+
+## 11. CASE Statement in Stored Procedures
+
+The CASE statement is used when multiple conditions need to be evaluated.
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE CheckDepartment(
+    IN dept VARCHAR(50)
+)
+BEGIN
+    CASE dept
+        WHEN 'IT' THEN
+            SELECT 'Information Technology';
+
+        WHEN 'HR' THEN
+            SELECT 'Human Resources';
+
+        WHEN 'Finance' THEN
+            SELECT 'Finance Department';
+
+        ELSE
+            SELECT 'Unknown Department';
+    END CASE;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL CheckDepartment('IT');
+```
+
+### Expected Output
+
+```text
+Information Technology
+```
+
+## 12. Loops in Stored Procedures
+
+MySQL stored procedures support WHILE, LOOP and REPEAT statements.
+
+### WHILE Loop Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE CalculateSum(
+    IN n INT,
+    OUT total INT
+)
+BEGIN
+    DECLARE counter INT DEFAULT 1;
+
+    SET total = 0;
+
+    WHILE counter <= n DO
+        SET total = total + counter;
+        SET counter = counter + 1;
+    END WHILE;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL CalculateSum(5, @result);
+
+SELECT @result AS Total;
+```
+
+### Expected Output
+
+| Total |
+|---|
+| 15 |
+
+## 13. Exception Handling in Stored Procedures
+
+Exception handling is used to manage errors that occur during procedure execution.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE SafeInsertEmployee(
+    IN emp_id INT,
+    IN emp_name VARCHAR(100)
+)
+BEGIN
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        SELECT 'Employee ID already exists'
+        AS Message;
+    END;
+
+    INSERT INTO Employee (
+        employee_id,
+        employee_name
+    )
+    VALUES (emp_id, emp_name);
+
+    SELECT 'Employee inserted successfully'
+    AS Message;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL SafeInsertEmployee(101, 'Rahul');
+```
+
+### Expected Output
+
+```text
+Employee ID already exists
+```
+
+The exception handler handles the duplicate primary key error without terminating the client session unexpectedly.
+
+## 14. Transactions in Stored Procedures
+
+Transactions ensure that a group of database operations is completed successfully as a single unit.
+
+### Creating an Account Table
+
+```sql
+CREATE TABLE BankAccount (
+    account_id INT PRIMARY KEY,
+    balance DECIMAL(12,2) NOT NULL
+);
+```
+
+```sql
+INSERT INTO BankAccount VALUES
+(1, 50000),
+(2, 30000);
+```
+
+### Money Transfer Procedure
+
+```sql
+DELIMITER //
+
+CREATE PROCEDURE TransferMoney(
+    IN sender INT,
+    IN receiver INT,
+    IN amount DECIMAL(12,2)
+)
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    IF amount IS NULL OR amount <= 0
+       OR sender IS NULL
+       OR receiver IS NULL
+       OR sender = receiver THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Invalid transfer';
+    END IF;
+
+    UPDATE BankAccount
+    SET balance = balance - amount
+    WHERE account_id = sender
+    AND balance >= amount;
+
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Invalid sender or insufficient balance';
+    END IF;
+
+    UPDATE BankAccount
+    SET balance = balance + amount
+    WHERE account_id = receiver;
+
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Receiver does not exist';
+    END IF;
+
+    COMMIT;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+CALL TransferMoney(1, 2, 5000);
+```
+
+### Verification
+
+```sql
+SELECT * FROM BankAccount;
+```
+
+### Expected Output
+
+| Account_ID | Balance |
+|---|---|
+| 1 | 45000 |
+| 2 | 35000 |
+
+If an error occurs during the transfer, the transaction is rolled back.
+
+This is a simplified educational example using transactional tables such as InnoDB.
+
+## 15. Viewing Stored Procedures
+
+```sql
+SHOW PROCEDURE STATUS
+WHERE Db = DATABASE();
+```
+
+### Viewing Procedure Definition
+
+```sql
+SHOW CREATE PROCEDURE GetAllEmployees;
+```
+
+## 16. Removing Stored Procedures
+
+```sql
+DROP PROCEDURE IF EXISTS GetAllEmployees;
+```
+
+## Stored Procedure vs Function
+
+| Stored Procedure | Function |
+|---|---|
+| Executed using CALL | Can be called inside SQL expressions |
+| Supports IN, OUT and INOUT parameters | Accepts input parameters |
+| Can return multiple result sets | Returns a single value |
+| RETURN value is not mandatory | Must return a value |
+| Supports transaction control in permitted contexts | Does not support explicit transaction control in MySQL |
+| Commonly used for business operations | Commonly used for calculations |
+
+## Advantages
+
+- Reduces code duplication.
+- Improves code reusability.
+- Reduces unnecessary communication between application and database.
+- Supports conditional and iterative operations.
+- Provides centralized business logic.
+- Supports transaction management.
+- Provides controlled access to database operations.
+- Simplifies complex database operations.
+
+## Disadvantages
+
+- Can increase database server workload.
+- Debugging can be difficult.
+- Syntax varies between database management systems.
+- Requires proper documentation and version control.
+- Complex procedures may become difficult to maintain.
+- Excessive business logic inside the database can reduce application portability.
+
+## Use Cases
+
+- Employee management systems.
+- Banking transaction processing.
+- Customer registration systems.
+- Payroll management.
+- Inventory management.
+- Report generation.
+- Order processing.
+- Student management systems.
+- Data validation and processing.
+
+## Best Practices
+
+- Use meaningful procedure names.
+- Validate input parameters.
+- Handle exceptions appropriately.
+- Use transactions for related database operations.
+- Avoid unnecessary queries and loops.
+- Follow consistent naming conventions.
+- Use appropriate database permissions.
+- Maintain procedure definitions in version control.
+
+## Learning Outcomes
+
+- Understanding the purpose of stored procedures.
+- Creating and executing stored procedures.
+- Understanding IN, OUT and INOUT parameters.
+- Performing CRUD operations using procedures.
+- Implementing variables and conditional statements.
+- Using loops in stored procedures.
+- Understanding exception handling.
+- Implementing transaction management.
+- Developing reusable database operations.
+
+## Conclusion
+
+Stored procedures are an important feature of relational database management systems. They allow developers to organize multiple SQL statements into reusable database programs. Understanding stored procedures helps in developing secure, efficient and maintainable database applications.

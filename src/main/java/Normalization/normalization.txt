@@ -1,0 +1,508 @@
+# Database Normalization Forms
+
+## Introduction
+
+Database normalization is the process of organizing data into multiple related tables to reduce data redundancy, improve data consistency and maintain data integrity.
+
+Normalization divides large tables into smaller, logically related tables and establishes relationships between them using primary keys and foreign keys.
+
+The main objective of normalization is to ensure that data is stored efficiently without unnecessary duplication.
+
+## Database Anomalies
+
+Before understanding normalization, it is important to understand the problems caused by poorly designed databases.
+
+### Insertion Anomaly
+
+Occurs when new information cannot be inserted without providing unrelated information.
+
+Example: A new course cannot be added until a student enrolls in it.
+
+### Update Anomaly
+
+Occurs when the same information is stored in multiple records and must be updated in several places.
+
+Example: A department name is repeated for every employee, and changing the department name requires updating multiple records.
+
+### Deletion Anomaly
+
+Occurs when deleting one record unintentionally removes other important information.
+
+Example: Deleting the last student enrolled in a course also removes the course information.
+
+## Functional Dependency
+
+Functional dependency represents the relationship between attributes in a table.
+
+If attribute A uniquely determines attribute B, it is represented as:
+
+```text
+A → B
+```
+
+Example:
+
+```text
+Student_ID → Student_Name
+Department_ID → Department_Name
+```
+
+## 1. Unnormalized Form (UNF)
+
+A table is in Unnormalized Form when it contains repeating groups or multiple values within a single column.
+
+### Example
+
+| Student_ID | Student_Name | Courses |
+|---|---|---|
+| 101 | Rahul | Java, SQL |
+| 102 | Priya | Python, Java |
+| 103 | Arjun | SQL, Python |
+
+### SQL Representation
+
+```sql
+CREATE TABLE Student_UNF (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100),
+    courses VARCHAR(200)
+);
+```
+
+```sql
+INSERT INTO Student_UNF VALUES
+(101, 'Rahul', 'Java, SQL'),
+(102, 'Priya', 'Python, Java'),
+(103, 'Arjun', 'SQL, Python');
+```
+
+The Courses column contains multiple values, making searching and updating difficult.
+
+## 2. First Normal Form (1NF)
+
+A table is in First Normal Form when:
+
+- Each column contains atomic values.
+- Each cell contains a single value.
+- Repeating groups are eliminated.
+- Each record can be uniquely identified.
+
+### Example
+
+| Student_ID | Student_Name | Course |
+|---|---|---|
+| 101 | Rahul | Java |
+| 101 | Rahul | SQL |
+| 102 | Priya | Python |
+| 102 | Priya | Java |
+| 103 | Arjun | SQL |
+| 103 | Arjun | Python |
+
+### SQL Implementation
+
+```sql
+CREATE TABLE Student_1NF (
+    student_id INT,
+    student_name VARCHAR(100),
+    course VARCHAR(50),
+    PRIMARY KEY(student_id, course)
+);
+```
+
+```sql
+INSERT INTO Student_1NF VALUES
+(101, 'Rahul', 'Java'),
+(101, 'Rahul', 'SQL'),
+(102, 'Priya', 'Python'),
+(102, 'Priya', 'Java'),
+(103, 'Arjun', 'SQL'),
+(103, 'Arjun', 'Python');
+```
+
+Every cell now contains a single value.
+
+However, student names are still repeated for every course.
+
+## 3. Second Normal Form (2NF)
+
+A table is in Second Normal Form when:
+
+- It satisfies First Normal Form.
+- Every non-key attribute depends on the complete candidate key.
+- Partial dependencies are eliminated.
+
+### Partial Dependency
+
+A partial dependency occurs when a non-key attribute depends on only a part of a composite candidate key.
+
+In the previous example:
+
+```text
+Primary Key = (Student_ID, Course)
+
+Student_ID → Student_Name
+```
+
+Student_Name depends only on Student_ID instead of the complete composite key.
+
+To eliminate this dependency, the table is divided into Student and Enrollment tables.
+
+### Student Table
+
+```sql
+CREATE TABLE Student (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100)
+);
+```
+
+```sql
+INSERT INTO Student VALUES
+(101, 'Rahul'),
+(102, 'Priya'),
+(103, 'Arjun');
+```
+
+### Enrollment Table
+
+```sql
+CREATE TABLE Enrollment (
+    student_id INT,
+    course VARCHAR(50),
+    PRIMARY KEY(student_id, course),
+    FOREIGN KEY(student_id)
+        REFERENCES Student(student_id)
+);
+```
+
+```sql
+INSERT INTO Enrollment VALUES
+(101, 'Java'),
+(101, 'SQL'),
+(102, 'Python'),
+(102, 'Java'),
+(103, 'SQL'),
+(103, 'Python');
+```
+
+### Retrieving Data
+
+```sql
+SELECT
+    s.student_id,
+    s.student_name,
+    e.course
+FROM Student s
+JOIN Enrollment e
+ON s.student_id = e.student_id;
+```
+
+Student information is now stored separately, eliminating partial dependency.
+
+## 4. Third Normal Form (3NF)
+
+A table is in Third Normal Form when:
+
+- It satisfies Second Normal Form.
+- Non-key attributes do not depend transitively on a candidate key through another non-key attribute.
+
+### Transitive Dependency
+
+A transitive dependency occurs when a non-key attribute depends on another non-key attribute.
+
+Example:
+
+```text
+Employee_ID → Department_ID
+Department_ID → Department_Name
+
+Employee_ID → Department_Name
+```
+
+### Table Before 3NF
+
+| Employee_ID | Employee_Name | Department_ID | Department_Name |
+|---|---|---|---|
+| 101 | Rahul | D01 | IT |
+| 102 | Priya | D02 | HR |
+| 103 | Arjun | D01 | IT |
+
+Department_Name depends on Department_ID rather than directly on Employee_ID.
+
+### SQL Implementation
+
+Create a separate Department table.
+
+```sql
+CREATE TABLE Department (
+    department_id VARCHAR(10) PRIMARY KEY,
+    department_name VARCHAR(100)
+);
+```
+
+```sql
+INSERT INTO Department VALUES
+('D01', 'IT'),
+('D02', 'HR');
+```
+
+Create the Employee table.
+
+```sql
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(100),
+    department_id VARCHAR(10),
+    FOREIGN KEY(department_id)
+        REFERENCES Department(department_id)
+);
+```
+
+```sql
+INSERT INTO Employee VALUES
+(101, 'Rahul', 'D01'),
+(102, 'Priya', 'D02'),
+(103, 'Arjun', 'D01');
+```
+
+### Retrieving Data
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+Department information is now stored only once.
+
+## 5. Boyce-Codd Normal Form (BCNF)
+
+BCNF is a stricter version of Third Normal Form.
+
+A table is in BCNF when, for every non-trivial functional dependency, the determining attribute or set of attributes is a super key.
+
+### Example
+
+Consider a table with the following business rules:
+
+- A student is assigned one instructor for each course.
+- Each instructor teaches only one course.
+
+| Student | Course | Instructor |
+|---|---|---|
+| Rahul | Java | Kumar |
+| Priya | Java | Kumar |
+| Arjun | SQL | Ravi |
+
+Functional dependencies:
+
+```text
+(Student, Course) → Instructor
+
+Instructor → Course
+```
+
+Instructor determines Course but is not a super key of the original table.
+
+### SQL Implementation
+
+```sql
+CREATE TABLE InstructorCourse (
+    instructor_id INT PRIMARY KEY,
+    course_name VARCHAR(50)
+);
+```
+
+```sql
+CREATE TABLE StudentInstructor (
+    student_id INT,
+    instructor_id INT,
+    PRIMARY KEY(student_id, instructor_id),
+    FOREIGN KEY(instructor_id)
+        REFERENCES InstructorCourse(instructor_id)
+);
+```
+
+```sql
+INSERT INTO InstructorCourse VALUES
+(1, 'Java'),
+(2, 'SQL');
+```
+
+```sql
+INSERT INTO StudentInstructor VALUES
+(101, 1),
+(102, 1),
+(103, 2);
+```
+
+The instructor-course relationship is now stored separately.
+
+The original rule that a student must have only one instructor per course requires additional enforcement after this decomposition.
+
+## 6. Fourth Normal Form (4NF)
+
+A table is in Fourth Normal Form when:
+
+- It satisfies BCNF.
+- Every non-trivial multivalued dependency has a super key as its determinant.
+
+### Example
+
+A student can have multiple skills and multiple hobbies that are independent of each other.
+
+| Student_ID | Skill | Hobby |
+|---|---|---|
+| 101 | Java | Cricket |
+| 101 | Java | Music |
+| 101 | Python | Cricket |
+| 101 | Python | Music |
+
+Skills and hobbies are independent multivalued attributes.
+
+### SQL Implementation
+
+```sql
+CREATE TABLE StudentSkill (
+    student_id INT,
+    skill VARCHAR(50),
+    PRIMARY KEY(student_id, skill)
+);
+```
+
+```sql
+CREATE TABLE StudentHobby (
+    student_id INT,
+    hobby VARCHAR(50),
+    PRIMARY KEY(student_id, hobby)
+);
+```
+
+```sql
+INSERT INTO StudentSkill VALUES
+(101, 'Java'),
+(101, 'Python');
+```
+
+```sql
+INSERT INTO StudentHobby VALUES
+(101, 'Cricket'),
+(101, 'Music');
+```
+
+Independent multivalued attributes are now stored in separate tables.
+
+## 7. Fifth Normal Form (5NF)
+
+A table is in Fifth Normal Form when all non-trivial join dependencies are implied by its candidate keys.
+
+It is used to eliminate redundancy caused by complex join dependencies.
+
+### Example
+
+Consider a system involving suppliers, products and projects.
+
+Under the business rule that a valid supplier-product-project combination exists whenever all three corresponding pairwise relationships exist, the data can be divided into three tables.
+
+```sql
+CREATE TABLE SupplierProduct (
+    supplier_id INT,
+    product_id INT,
+    PRIMARY KEY(supplier_id, product_id)
+);
+```
+
+```sql
+CREATE TABLE SupplierProject (
+    supplier_id INT,
+    project_id INT,
+    PRIMARY KEY(supplier_id, project_id)
+);
+```
+
+```sql
+CREATE TABLE ProductProject (
+    product_id INT,
+    project_id INT,
+    PRIMARY KEY(product_id, project_id)
+);
+```
+
+### Retrieving Combined Data
+
+```sql
+SELECT
+    sp.supplier_id,
+    sp.product_id,
+    sj.project_id
+FROM SupplierProduct sp
+JOIN SupplierProject sj
+ON sp.supplier_id = sj.supplier_id
+JOIN ProductProject pp
+ON sp.product_id = pp.product_id
+AND sj.project_id = pp.project_id;
+```
+
+This decomposition is valid only when the business rules guarantee that joining the tables does not introduce incorrect records.
+
+## Normalization Forms Comparison
+
+| Normal Form | Main Purpose |
+|---|---|
+| UNF | Contains unstructured or repeating data |
+| 1NF | Eliminates repeating groups and non-atomic values |
+| 2NF | Eliminates partial dependencies |
+| 3NF | Eliminates transitive dependencies involving non-key attributes |
+| BCNF | Ensures every non-trivial functional dependency has a super key determinant |
+| 4NF | Eliminates problematic multivalued dependencies |
+| 5NF | Eliminates problematic join dependencies |
+
+## Denormalization
+
+Denormalization is the process of intentionally introducing redundancy into a database to improve read performance.
+
+It is commonly used in reporting systems, analytics applications and data warehouses where reducing the number of joins can improve query performance.
+
+## Advantages of Normalization
+
+- Reduces duplicate data.
+- Improves data consistency.
+- Maintains data integrity.
+- Reduces insertion, update and deletion anomalies.
+- Simplifies data maintenance.
+- Improves database organization.
+
+## Disadvantages of Normalization
+
+- Increases the number of tables.
+- May require additional joins.
+- Can increase query complexity.
+- Highly normalized databases may require additional optimization for reporting queries.
+
+## Use Cases
+
+- Student management systems.
+- Employee management systems.
+- Banking applications.
+- Hospital management systems.
+- Inventory management systems.
+- E-commerce applications.
+- Library management systems.
+
+## Learning Outcomes
+
+- Understanding database redundancy and anomalies.
+- Understanding functional dependencies.
+- Identifying partial and transitive dependencies.
+- Implementing 1NF, 2NF and 3NF.
+- Understanding BCNF, 4NF and 5NF.
+- Creating relationships using primary and foreign keys.
+- Designing organized and maintainable databases.
+
+## Conclusion
+
+Database normalization is an essential technique for designing efficient relational databases. It reduces redundancy, prevents data anomalies and improves data integrity by organizing information into related tables. For many transactional applications, Third Normal Form or BCNF provides a useful starting point for database design.

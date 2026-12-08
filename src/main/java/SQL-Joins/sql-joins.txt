@@ -1,0 +1,625 @@
+# SQL Joins
+
+## Introduction
+
+SQL joins are used to retrieve related data from two or more tables based on a common column or a specified condition.
+
+In relational databases, data is generally stored in separate tables to reduce redundancy and maintain data integrity. Joins allow these tables to be combined whenever related information is required.
+
+Joins commonly use primary keys and foreign keys to establish relationships between tables.
+
+## Creating Sample Tables
+
+### Department Table
+
+```sql
+CREATE TABLE Department (
+    department_id INT PRIMARY KEY,
+    department_name VARCHAR(100)
+);
+```
+
+```sql
+INSERT INTO Department VALUES
+(1, 'IT'),
+(2, 'HR'),
+(3, 'Finance'),
+(4, 'Marketing');
+```
+
+### Employee Table
+
+```sql
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(100),
+    department_id INT,
+    salary DECIMAL(10,2),
+    manager_id INT,
+    FOREIGN KEY(department_id)
+        REFERENCES Department(department_id)
+);
+```
+
+```sql
+INSERT INTO Employee VALUES
+(101, 'Rahul', 1, 60000, NULL),
+(102, 'Priya', 2, 50000, 101),
+(103, 'Arjun', 1, 55000, 101),
+(104, 'Sneha', 3, 65000, 101),
+(105, 'Kiran', NULL, 45000, 102);
+```
+
+### Employee Table Data
+
+| Employee_ID | Employee_Name | Department_ID | Salary | Manager_ID |
+|---|---|---|---|---|
+| 101 | Rahul | 1 | 60000 | NULL |
+| 102 | Priya | 2 | 50000 | 101 |
+| 103 | Arjun | 1 | 55000 | 101 |
+| 104 | Sneha | 3 | 65000 | 101 |
+| 105 | Kiran | NULL | 45000 | 102 |
+
+### Department Table Data
+
+| Department_ID | Department_Name |
+|---|---|
+| 1 | IT |
+| 2 | HR |
+| 3 | Finance |
+| 4 | Marketing |
+
+## 1. INNER JOIN
+
+INNER JOIN returns only the records that satisfy the matching condition in both tables.
+
+### Syntax
+
+```sql
+SELECT columns
+FROM table1
+INNER JOIN table2
+ON table1.column = table2.column;
+```
+
+### Example
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+INNER JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department_Name |
+|---|---|---|
+| 101 | Rahul | IT |
+| 102 | Priya | HR |
+| 103 | Arjun | IT |
+| 104 | Sneha | Finance |
+
+Kiran is excluded because no department is assigned. Marketing is excluded because no employee belongs to that department.
+
+### Use Cases
+
+- Retrieving employees with assigned departments.
+- Retrieving customers who have placed orders.
+- Retrieving students enrolled in courses.
+- Retrieving products associated with sales records.
+
+## 2. LEFT JOIN
+
+LEFT JOIN returns all records from the left table and the matching records from the right table.
+
+If no matching record exists, NULL is returned for columns from the right table.
+
+### Example
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+LEFT JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department_Name |
+|---|---|---|
+| 101 | Rahul | IT |
+| 102 | Priya | HR |
+| 103 | Arjun | IT |
+| 104 | Sneha | Finance |
+| 105 | Kiran | NULL |
+
+All employees are displayed, including employees without assigned departments.
+
+### Use Cases
+
+- Finding all customers, including customers without orders.
+- Retrieving all employees regardless of department assignment.
+- Finding students who have not enrolled in courses.
+- Identifying missing related records.
+
+## 3. RIGHT JOIN
+
+RIGHT JOIN returns all records from the right table and the matching records from the left table.
+
+If no matching record exists, NULL is returned for columns from the left table.
+
+### Example
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+RIGHT JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department_Name |
+|---|---|---|
+| 101 | Rahul | IT |
+| 103 | Arjun | IT |
+| 102 | Priya | HR |
+| 104 | Sneha | Finance |
+| NULL | NULL | Marketing |
+
+All departments are displayed, including departments without employees.
+
+### Use Cases
+
+- Retrieving all departments and their employees.
+- Finding products that have never been ordered.
+- Finding courses without enrolled students.
+- Identifying unused categories.
+
+## 4. FULL OUTER JOIN
+
+FULL OUTER JOIN returns all matching and unmatched records from both tables.
+
+If there is no matching record, the missing columns are represented using NULL.
+
+### Standard SQL Syntax
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+FULL OUTER JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+MySQL does not directly support FULL OUTER JOIN. It can be implemented using LEFT JOIN, RIGHT JOIN and UNION ALL.
+
+### MySQL Implementation
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+LEFT JOIN Department d
+ON e.department_id = d.department_id
+
+UNION ALL
+
+SELECT
+    e.employee_id,
+    e.employee_name,
+    d.department_name
+FROM Employee e
+RIGHT JOIN Department d
+ON e.department_id = d.department_id
+WHERE e.employee_id IS NULL;
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name | Department_Name |
+|---|---|---|
+| 101 | Rahul | IT |
+| 102 | Priya | HR |
+| 103 | Arjun | IT |
+| 104 | Sneha | Finance |
+| 105 | Kiran | NULL |
+| NULL | NULL | Marketing |
+
+### Use Cases
+
+- Comparing records between two databases.
+- Identifying missing records from both tables.
+- Generating comprehensive reports.
+- Reconciling datasets.
+
+## 5. CROSS JOIN
+
+CROSS JOIN returns every possible combination of records from two tables.
+
+It is also known as the Cartesian product.
+
+If the first table contains M records and the second table contains N records, the result contains M × N records.
+
+### Example
+
+```sql
+SELECT
+    e.employee_name,
+    d.department_name
+FROM Employee e
+CROSS JOIN Department d;
+```
+
+### Sample Output
+
+| Employee_Name | Department_Name |
+|---|---|
+| Rahul | IT |
+| Rahul | HR |
+| Rahul | Finance |
+| Rahul | Marketing |
+| Priya | IT |
+| Priya | HR |
+| ... | ... |
+
+The Employee table contains five records, and the Department table contains four records.
+
+```text
+Total records = 5 × 4 = 20
+```
+
+### Use Cases
+
+- Generating all possible combinations.
+- Creating product size and color combinations.
+- Generating scheduling possibilities.
+- Creating test datasets.
+- Combining different configuration options.
+
+## 6. SELF JOIN
+
+SELF JOIN is used to join a table with itself.
+
+Table aliases are used to treat the same table as two separate tables within a query.
+
+### Example
+
+Retrieving employees along with their manager names.
+
+```sql
+SELECT
+    e.employee_name AS Employee,
+    m.employee_name AS Manager
+FROM Employee e
+LEFT JOIN Employee m
+ON e.manager_id = m.employee_id;
+```
+
+### Expected Output
+
+| Employee | Manager |
+|---|---|
+| Rahul | NULL |
+| Priya | Rahul |
+| Arjun | Rahul |
+| Sneha | Rahul |
+| Kiran | Priya |
+
+### Use Cases
+
+- Employee-manager relationships.
+- Organizational hierarchies.
+- Comparing records within the same table.
+- Parent-child relationships.
+- Identifying employees within the same department.
+
+## 7. NATURAL JOIN
+
+NATURAL JOIN automatically joins tables using all columns that have the same column name in both tables.
+
+### Example
+
+```sql
+SELECT
+    employee_id,
+    employee_name,
+    department_name
+FROM Employee
+NATURAL JOIN Department;
+```
+
+In this example, both tables contain department_id. Therefore, the database automatically uses department_id as the joining column.
+
+NATURAL JOIN should be used carefully because additional columns with matching names may unintentionally change the query results.
+
+## 8. EQUI JOIN
+
+An equi join uses the equality operator to match records between two tables.
+
+### Example
+
+```sql
+SELECT
+    e.employee_name,
+    d.department_name
+FROM Employee e
+JOIN Department d
+ON e.department_id = d.department_id;
+```
+
+The equality condition connects employees to their corresponding departments.
+
+## 9. NON-EQUI JOIN
+
+A non-equi join uses comparison operators other than equality, such as greater than, less than or BETWEEN.
+
+### Creating a Salary Grade Table
+
+```sql
+CREATE TABLE SalaryGrade (
+    grade VARCHAR(10),
+    min_salary DECIMAL(10,2),
+    max_salary DECIMAL(10,2)
+);
+```
+
+```sql
+INSERT INTO SalaryGrade VALUES
+('Grade C', 0, 49999.99),
+('Grade B', 50000, 59999.99),
+('Grade A', 60000, 100000);
+```
+
+### Example
+
+```sql
+SELECT
+    e.employee_name,
+    e.salary,
+    s.grade
+FROM Employee e
+JOIN SalaryGrade s
+ON e.salary BETWEEN s.min_salary
+                AND s.max_salary;
+```
+
+### Expected Output
+
+| Employee_Name | Salary | Grade |
+|---|---|---|
+| Rahul | 60000 | Grade A |
+| Priya | 50000 | Grade B |
+| Arjun | 55000 | Grade B |
+| Sneha | 65000 | Grade A |
+| Kiran | 45000 | Grade C |
+
+### Use Cases
+
+- Salary grade classification.
+- Tax slab calculations.
+- Discount range identification.
+- Age group classification.
+- Academic grade assignment.
+
+## 10. Joining Multiple Tables
+
+SQL allows multiple tables to be joined within a single query.
+
+### Creating a Project Table
+
+```sql
+CREATE TABLE Project (
+    project_id INT PRIMARY KEY,
+    project_name VARCHAR(100),
+    employee_id INT,
+    FOREIGN KEY(employee_id)
+        REFERENCES Employee(employee_id)
+);
+```
+
+```sql
+INSERT INTO Project VALUES
+(1, 'Web Development', 101),
+(2, 'Recruitment System', 102),
+(3, 'Database Management', 103);
+```
+
+### Example
+
+```sql
+SELECT
+    e.employee_name,
+    d.department_name,
+    p.project_name
+FROM Employee e
+INNER JOIN Department d
+ON e.department_id = d.department_id
+INNER JOIN Project p
+ON e.employee_id = p.employee_id;
+```
+
+### Expected Output
+
+| Employee_Name | Department_Name | Project_Name |
+|---|---|---|
+| Rahul | IT | Web Development |
+| Priya | HR | Recruitment System |
+| Arjun | IT | Database Management |
+
+## 11. Finding Unmatched Records
+
+A LEFT JOIN combined with an IS NULL condition can identify records without matching entries.
+
+### Finding Employees Without Departments
+
+```sql
+SELECT
+    e.employee_id,
+    e.employee_name
+FROM Employee e
+LEFT JOIN Department d
+ON e.department_id = d.department_id
+WHERE d.department_id IS NULL;
+```
+
+### Expected Output
+
+| Employee_ID | Employee_Name |
+|---|---|
+| 105 | Kiran |
+
+### Finding Departments Without Employees
+
+```sql
+SELECT
+    d.department_id,
+    d.department_name
+FROM Department d
+LEFT JOIN Employee e
+ON d.department_id = e.department_id
+WHERE e.employee_id IS NULL;
+```
+
+### Expected Output
+
+| Department_ID | Department_Name |
+|---|---|
+| 4 | Marketing |
+
+## 12. Joins with Aggregate Functions
+
+Joins can be combined with aggregate functions such as COUNT(), SUM(), AVG(), MIN() and MAX().
+
+### Counting Employees in Each Department
+
+```sql
+SELECT
+    d.department_name,
+    COUNT(e.employee_id) AS employee_count
+FROM Department d
+LEFT JOIN Employee e
+ON d.department_id = e.department_id
+GROUP BY
+    d.department_id,
+    d.department_name;
+```
+
+### Expected Output
+
+| Department_Name | Employee_Count |
+|---|---|
+| IT | 2 |
+| HR | 1 |
+| Finance | 1 |
+| Marketing | 0 |
+
+### Calculating Average Department Salary
+
+```sql
+SELECT
+    d.department_name,
+    AVG(e.salary) AS average_salary
+FROM Department d
+INNER JOIN Employee e
+ON d.department_id = e.department_id
+GROUP BY
+    d.department_id,
+    d.department_name;
+```
+
+### Expected Output
+
+| Department_Name | Average_Salary |
+|---|---|
+| IT | 57500 |
+| HR | 50000 |
+| Finance | 65000 |
+
+## Types of Joins Comparison
+
+| Join Type | Description |
+|---|---|
+| INNER JOIN | Returns matching records from both tables |
+| LEFT JOIN | Returns all left table records and matching right table records |
+| RIGHT JOIN | Returns all right table records and matching left table records |
+| FULL OUTER JOIN | Returns matching and unmatched records from both tables |
+| CROSS JOIN | Returns every possible combination of records |
+| SELF JOIN | Joins a table with itself |
+| NATURAL JOIN | Automatically joins using columns with common names |
+| EQUI JOIN | Joins using an equality condition |
+| NON-EQUI JOIN | Joins using non-equality conditions |
+
+The order of records in the sample outputs is illustrative. SQL does not guarantee row order unless an ORDER BY clause is specified.
+
+## ON Clause vs WHERE Clause
+
+| ON Clause | WHERE Clause |
+|---|---|
+| Defines the joining condition | Filters the resulting records |
+| Determines how tables are connected | Determines which records are returned |
+| Particularly important for outer joins | Can remove unmatched records from outer joins |
+
+### Example
+
+```sql
+SELECT
+    e.employee_name,
+    d.department_name
+FROM Employee e
+INNER JOIN Department d
+ON e.department_id = d.department_id
+WHERE e.salary > 50000;
+```
+
+The ON clause connects the Employee and Department tables, while the WHERE clause filters employees earning more than 50000.
+
+## Best Practices
+
+- Use meaningful table aliases.
+- Specify the joining condition explicitly.
+- Avoid unnecessary CROSS JOIN operations.
+- Use indexes on frequently joined columns.
+- Select only the required columns.
+- Understand the difference between ON and WHERE conditions.
+- Handle NULL values appropriately.
+- Use EXPLAIN to analyze complex join queries.
+- Avoid unnecessary joins.
+
+## Advantages
+
+- Retrieves related information from multiple tables.
+- Supports normalized database structures.
+- Reduces unnecessary data duplication.
+- Simplifies complex data retrieval.
+- Supports reporting and data analysis.
+- Enables efficient relationship-based queries.
+
+## Learning Outcomes
+
+- Understanding different types of SQL joins.
+- Retrieving related data from multiple tables.
+- Understanding primary key and foreign key relationships.
+- Identifying matching and unmatched records.
+- Implementing self joins and cross joins.
+- Combining multiple tables within a single query.
+- Using joins with aggregate functions.
+- Improving query readability and performance.
+
+## Conclusion
+
+SQL joins are fundamental operations in relational database management systems. They allow information stored in separate tables to be combined and retrieved efficiently. Understanding different join types helps developers create effective database queries, generate reports and work with complex relational database structures.

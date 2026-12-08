@@ -1,0 +1,772 @@
+# Triggers in SQL
+
+## Introduction
+
+A trigger is a special database program that automatically executes when a particular event occurs on a database table.
+
+Unlike stored procedures, triggers do not need to be called manually. They are automatically executed by the database when an INSERT, UPDATE or DELETE operation occurs.
+
+Triggers are commonly used for data validation, audit logging, maintaining data integrity, tracking database changes and automating related database operations.
+
+## Types of Triggers
+
+MySQL supports six combinations of trigger events and execution timings.
+
+| Trigger Type | Description |
+|---|---|
+| BEFORE INSERT | Executes before inserting a record |
+| AFTER INSERT | Executes after inserting a record |
+| BEFORE UPDATE | Executes before updating a record |
+| AFTER UPDATE | Executes after updating a record |
+| BEFORE DELETE | Executes before deleting a record |
+| AFTER DELETE | Executes after deleting a record |
+
+## Creating a Sample Table
+
+```sql
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(100),
+    department VARCHAR(50),
+    salary DECIMAL(10,2)
+);
+```
+
+## Inserting Sample Data
+
+```sql
+INSERT INTO Employee VALUES
+(101, 'Rahul', 'IT', 50000),
+(102, 'Priya', 'HR', 45000),
+(103, 'Arjun', 'IT', 60000),
+(104, 'Sneha', 'Finance', 55000),
+(105, 'Kiran', 'IT', 65000);
+```
+
+## 1. Creating a Trigger
+
+### Syntax
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER trigger_name
+BEFORE INSERT ON table_name
+FOR EACH ROW
+BEGIN
+    -- SQL statements
+END //
+
+DELIMITER ;
+```
+
+The trigger timing and event can be changed according to the requirement.
+
+### Trigger Components
+
+| Component | Description |
+|---|---|
+| CREATE TRIGGER | Creates a new trigger |
+| Trigger Name | Identifies the trigger |
+| BEFORE or AFTER | Specifies the execution timing |
+| INSERT, UPDATE or DELETE | Specifies the triggering event |
+| ON | Specifies the associated table |
+| FOR EACH ROW | Executes the trigger for every affected row |
+| BEGIN and END | Contains the trigger statements |
+
+## 2. OLD and NEW Keywords
+
+The OLD and NEW keywords are used to access column values before and after database operations.
+
+| Keyword | Description |
+|---|---|
+| OLD.column_name | Accesses the value before modification |
+| NEW.column_name | Accesses the value being inserted or updated |
+
+### Keyword Availability
+
+| Operation | OLD | NEW |
+|---|---|---|
+| INSERT | Not Available | Available |
+| UPDATE | Available | Available |
+| DELETE | Available | Not Available |
+
+For example:
+
+```sql
+OLD.salary
+NEW.salary
+```
+
+OLD.salary represents the previous salary, while NEW.salary represents the updated salary.
+
+NEW values can be modified inside BEFORE INSERT and BEFORE UPDATE triggers. OLD values cannot be modified.
+
+## 3. BEFORE INSERT Trigger
+
+A BEFORE INSERT trigger executes before a new record is inserted into a table.
+
+It is commonly used to validate or modify incoming data.
+
+### Example: Preventing Invalid Salary
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER BeforeEmployeeInsert
+BEFORE INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary IS NULL
+       OR NEW.salary < 0 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Salary must be a non-negative value';
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+INSERT INTO Employee VALUES
+(106, 'Anjali', 'HR', -5000);
+```
+
+### Expected Output
+
+```text
+ERROR: Salary must be a non-negative value
+```
+
+The trigger prevents invalid employee records from being inserted.
+
+### Valid Insertion
+
+```sql
+INSERT INTO Employee VALUES
+(106, 'Anjali', 'HR', 48000);
+```
+
+The record is inserted successfully.
+
+## 4. AFTER INSERT Trigger
+
+An AFTER INSERT trigger executes after a new record is successfully inserted into a table.
+
+It is commonly used for audit logging and updating related tables.
+
+### Creating an Audit Table
+
+```sql
+CREATE TABLE EmployeeAudit (
+    audit_id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT,
+    action_type VARCHAR(20),
+    old_salary DECIMAL(10,2),
+    new_salary DECIMAL(10,2),
+    action_time TIMESTAMP
+        DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Creating the Trigger
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER AfterEmployeeInsert
+AFTER INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO EmployeeAudit (
+        employee_id,
+        action_type,
+        new_salary
+    )
+    VALUES (
+        NEW.employee_id,
+        'INSERT',
+        NEW.salary
+    );
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+INSERT INTO Employee VALUES
+(107, 'Ravi', 'IT', 52000);
+```
+
+### Verification
+
+```sql
+SELECT * FROM EmployeeAudit;
+```
+
+### Expected Output
+
+| Audit_ID | Employee_ID | Action_Type | Old_Salary | New_Salary |
+|---|---|---|---|---|
+| 1 | 107 | INSERT | NULL | 52000 |
+
+The audit table automatically stores information about the newly inserted employee.
+
+## 5. BEFORE UPDATE Trigger
+
+A BEFORE UPDATE trigger executes before an existing record is updated.
+
+### Example: Preventing Invalid Salary Updates
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER BeforeEmployeeUpdate
+BEFORE UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary IS NULL
+       OR NEW.salary < 0 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Invalid salary update';
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+UPDATE Employee
+SET salary = -10000
+WHERE employee_id = 101;
+```
+
+### Expected Output
+
+```text
+ERROR: Invalid salary update
+```
+
+The update operation is prevented because the new salary is invalid.
+
+## 6. AFTER UPDATE Trigger
+
+An AFTER UPDATE trigger executes after an existing record is successfully updated.
+
+It can be used to track changes made to employee records.
+
+### Example: Tracking Salary Changes
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER AfterEmployeeUpdate
+AFTER UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    IF NOT (OLD.salary <=> NEW.salary) THEN
+
+        INSERT INTO EmployeeAudit (
+            employee_id,
+            action_type,
+            old_salary,
+            new_salary
+        )
+        VALUES (
+            NEW.employee_id,
+            'UPDATE',
+            OLD.salary,
+            NEW.salary
+        );
+
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+The NULL-safe equality operator `<=>` is used to compare the old and new values correctly, including NULL values.
+
+### Execution
+
+```sql
+UPDATE Employee
+SET salary = 70000
+WHERE employee_id = 101;
+```
+
+### Verification
+
+```sql
+SELECT * FROM EmployeeAudit;
+```
+
+### Expected Output
+
+| Audit_ID | Employee_ID | Action_Type | Old_Salary | New_Salary |
+|---|---|---|---|---|
+| 1 | 107 | INSERT | NULL | 52000 |
+| 2 | 101 | UPDATE | 50000 | 70000 |
+
+The previous and updated salaries are automatically recorded in the audit table.
+
+## 7. BEFORE DELETE Trigger
+
+A BEFORE DELETE trigger executes before a record is deleted from a table.
+
+It can be used to prevent the deletion of important records.
+
+### Example: Protecting an Employee Record
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER BeforeEmployeeDelete
+BEFORE DELETE ON Employee
+FOR EACH ROW
+BEGIN
+    IF OLD.employee_id = 101 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Protected employee cannot be deleted';
+
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+DELETE FROM Employee
+WHERE employee_id = 101;
+```
+
+### Expected Output
+
+```text
+ERROR: Protected employee cannot be deleted
+```
+
+The trigger prevents the deletion of the protected employee.
+
+## 8. AFTER DELETE Trigger
+
+An AFTER DELETE trigger executes after a record has been successfully deleted.
+
+It is commonly used for maintaining deleted record history.
+
+### Example
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER AfterEmployeeDelete
+AFTER DELETE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO EmployeeAudit (
+        employee_id,
+        action_type,
+        old_salary
+    )
+    VALUES (
+        OLD.employee_id,
+        'DELETE',
+        OLD.salary
+    );
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+DELETE FROM Employee
+WHERE employee_id = 102;
+```
+
+### Verification
+
+```sql
+SELECT * FROM EmployeeAudit;
+```
+
+### Expected Output
+
+| Audit_ID | Employee_ID | Action_Type | Old_Salary | New_Salary |
+|---|---|---|---|---|
+| 1 | 107 | INSERT | NULL | 52000 |
+| 2 | 101 | UPDATE | 50000 | 70000 |
+| 3 | 102 | DELETE | 45000 | NULL |
+
+The deleted employee information is automatically recorded in the audit table.
+
+## 9. Automatically Modifying Values Using Triggers
+
+Triggers can modify incoming values before storing them in a database.
+
+### Creating a Product Table
+
+```sql
+CREATE TABLE Product (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    price DECIMAL(10,2)
+);
+```
+
+### Example: Converting Product Names to Uppercase
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER FormatProductName
+BEFORE INSERT ON Product
+FOR EACH ROW
+BEGIN
+    SET NEW.product_name =
+        UPPER(TRIM(NEW.product_name));
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+INSERT INTO Product VALUES
+(1, ' laptop ', 50000);
+```
+
+### Verification
+
+```sql
+SELECT * FROM Product;
+```
+
+### Expected Output
+
+| Product_ID | Product_Name | Price |
+|---|---|---|
+| 1 | LAPTOP | 50000 |
+
+The trigger automatically removes unnecessary spaces and converts the product name to uppercase.
+
+## 10. Inventory Management Using Triggers
+
+Triggers can automatically update inventory whenever a customer places an order.
+
+### Creating an Inventory Table
+
+```sql
+CREATE TABLE Inventory (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    stock INT NOT NULL
+);
+```
+
+```sql
+INSERT INTO Inventory VALUES
+(1, 'Laptop', 20),
+(2, 'Mobile', 50),
+(3, 'Keyboard', 100);
+```
+
+### Creating an Orders Table
+
+```sql
+CREATE TABLE Orders (
+    order_id INT PRIMARY KEY,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL,
+    FOREIGN KEY(product_id)
+        REFERENCES Inventory(product_id)
+);
+```
+
+### Creating the Inventory Trigger
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER UpdateInventoryAfterOrder
+AFTER INSERT ON Orders
+FOR EACH ROW
+BEGIN
+    IF NEW.quantity <= 0 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Quantity must be greater than zero';
+
+    END IF;
+
+    UPDATE Inventory
+    SET stock = stock - NEW.quantity
+    WHERE product_id = NEW.product_id
+    AND stock >= NEW.quantity;
+
+    IF ROW_COUNT() = 0 THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient stock';
+
+    END IF;
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+INSERT INTO Orders VALUES
+(101, 1, 3);
+```
+
+### Verification
+
+```sql
+SELECT * FROM Inventory;
+```
+
+### Expected Output
+
+| Product_ID | Product_Name | Stock |
+|---|---|---|
+| 1 | Laptop | 17 |
+| 2 | Mobile | 50 |
+| 3 | Keyboard | 100 |
+
+Whenever a new order is inserted, the stock quantity is automatically reduced.
+
+### Invalid Order
+
+```sql
+INSERT INTO Orders VALUES
+(102, 1, 100);
+```
+
+### Expected Output
+
+```text
+ERROR: Insufficient stock
+```
+
+For transactional tables such as InnoDB, the unsuccessful order insertion and its trigger operations are rolled back.
+
+This example handles order creation. Additional logic would be required to restore or adjust stock when orders are cancelled or modified.
+
+## 11. Maintaining Deleted Record History
+
+Triggers can maintain a backup of deleted records for auditing purposes.
+
+### Creating a Student Table
+
+```sql
+CREATE TABLE Student (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100),
+    course VARCHAR(50)
+);
+```
+
+### Creating a Student History Table
+
+```sql
+CREATE TABLE StudentHistory (
+    history_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT,
+    student_name VARCHAR(100),
+    course VARCHAR(50),
+    deleted_at TIMESTAMP
+        DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Creating the Trigger
+
+```sql
+DELIMITER //
+
+CREATE TRIGGER BackupDeletedStudent
+AFTER DELETE ON Student
+FOR EACH ROW
+BEGIN
+    INSERT INTO StudentHistory (
+        student_id,
+        student_name,
+        course
+    )
+    VALUES (
+        OLD.student_id,
+        OLD.student_name,
+        OLD.course
+    );
+END //
+
+DELIMITER ;
+```
+
+### Execution
+
+```sql
+INSERT INTO Student VALUES
+(101, 'Rahul', 'Java');
+
+DELETE FROM Student
+WHERE student_id = 101;
+```
+
+### Verification
+
+```sql
+SELECT * FROM StudentHistory;
+```
+
+The deleted student details remain available in the history table.
+
+## 12. Viewing Available Triggers
+
+```sql
+SHOW TRIGGERS;
+```
+
+### Viewing Triggers Associated with a Table
+
+```sql
+SHOW TRIGGERS
+WHERE `Table` = 'Employee';
+```
+
+### Viewing Trigger Definition
+
+```sql
+SHOW CREATE TRIGGER AfterEmployeeInsert;
+```
+
+## 13. Removing a Trigger
+
+```sql
+DROP TRIGGER IF EXISTS AfterEmployeeInsert;
+```
+
+After removing the trigger, it will no longer execute when an employee record is inserted.
+
+## BEFORE Trigger vs AFTER Trigger
+
+| BEFORE Trigger | AFTER Trigger |
+|---|---|
+| Executes before the database operation | Executes after the row operation |
+| Used for data validation | Used for audit logging |
+| Can modify NEW values for INSERT and UPDATE | Cannot modify NEW values |
+| Can prevent invalid operations | Can perform related operations after the row change |
+| Suitable for data formatting | Suitable for maintaining history |
+
+Both BEFORE and AFTER triggers can raise errors that cause the triggering statement to fail.
+
+## Stored Procedure vs Trigger
+
+| Stored Procedure | Trigger |
+|---|---|
+| Executed manually or by an application | Executes automatically |
+| Called using CALL | Activated by INSERT, UPDATE or DELETE |
+| Supports input and output parameters | Does not accept explicit parameters |
+| Can return result sets | Cannot return result sets to the client |
+| Can be associated with multiple tables | Defined on a particular table |
+| Used for reusable database operations | Used for event-based automation |
+| Can support transaction control | Cannot explicitly commit or roll back a transaction |
+| Executes whenever explicitly called | Executes whenever the associated event occurs |
+
+## Advantages
+
+- Automatically executes database operations.
+- Maintains data integrity.
+- Supports data validation.
+- Helps maintain audit logs.
+- Tracks database modifications.
+- Reduces repetitive application code.
+- Prevents invalid database operations.
+- Helps maintain consistency between related tables.
+
+## Disadvantages
+
+- Can increase database execution time.
+- Debugging can be difficult.
+- Executes automatically, making behavior less visible.
+- Complex triggers can become difficult to maintain.
+- Multiple triggers may introduce unexpected dependencies.
+- Excessive use can reduce database performance.
+- Trigger syntax varies between database systems.
+
+## Limitations in MySQL
+
+- Triggers cannot accept input or output parameters.
+- Triggers cannot return result sets directly to the client.
+- Triggers cannot explicitly start, commit or roll back transactions.
+- Triggers cannot modify the table already being used by the statement that invoked them.
+- TRUNCATE TABLE does not activate DELETE triggers.
+- Triggers execute for each affected row rather than once per statement.
+- Foreign key cascade operations do not activate triggers in MySQL.
+
+## Use Cases
+
+- Employee salary change tracking.
+- Database audit logging.
+- Inventory management systems.
+- Banking transaction monitoring.
+- Preventing invalid data insertion.
+- Automatically formatting data.
+- Maintaining deleted record history.
+- Tracking order processing.
+- Maintaining application data consistency.
+- Monitoring changes in critical database records.
+
+## Best Practices
+
+- Use meaningful trigger names.
+- Keep trigger logic simple.
+- Avoid unnecessary database operations inside triggers.
+- Use constraints instead of triggers when constraints are sufficient.
+- Handle OLD and NEW values appropriately.
+- Document automatic database operations.
+- Test triggers with both valid and invalid data.
+- Avoid creating unnecessary triggers.
+- Monitor trigger execution performance.
+- Maintain trigger definitions in version control.
+
+## Learning Outcomes
+
+- Understanding the purpose of database triggers.
+- Creating BEFORE and AFTER triggers.
+- Understanding INSERT, UPDATE and DELETE trigger events.
+- Understanding OLD and NEW keywords.
+- Implementing automatic data validation.
+- Maintaining database audit logs.
+- Tracking database modifications.
+- Implementing automatic inventory updates.
+- Maintaining deleted record history.
+- Understanding the differences between stored procedures and triggers.
+
+## Conclusion
+
+Triggers are an important feature of relational database management systems that provide automatic execution of database operations based on specific events.
+
+They help maintain data integrity, automate repetitive operations, validate incoming data and track changes without requiring manual execution.
+
+Understanding triggers helps developers design reliable, consistent and automated database applications.

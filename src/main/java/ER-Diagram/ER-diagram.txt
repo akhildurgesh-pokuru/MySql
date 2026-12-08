@@ -1,0 +1,179 @@
+Entity Relationship (ER) Diagrams
+Overview
+An Entity Relationship Diagram (ER Diagram or ERD) is a graphical representation of entities, their attributes, and the relationships between them in a database.
+
+ER diagrams are used during database design to understand how data is organized, stored, and connected before implementing the actual database.
+1. Components of an ER Diagram
+Entity
+Represents a real-world object
+
+Weak Entity
+Depends on another entity for identification
+
+Attribute
+Represents a property of an entity
+
+Key Attribute
+Uniquely identifies an entity
+
+Multivalued Attribute
+Can contain multiple values
+
+Derived Attribute
+Calculated from other attributes
+
+Relationship
+Represents an association between entities
+
+
+2. Entity
+An entity represents a real-world object, person, place, or concept about which information is stored in a database.
+
+An entity is represented using a rectangle in an ER diagram.
+
+Examples: Student, Employee, Department, Customer, Product and Course.
+Types of Entities
+Type	Description	Example
+Strong Entity	Has its own primary key and can exist independently	Employee
+Weak Entity	Depends on another entity for identification	Employee Dependent
+
+3. Attributes
+An attribute represents a property or characteristic of an entity.
+
+For example, a Student entity can have attributes such as Student ID, Name, Age, Email and Phone Number.
+
+Attributes are represented using ovals in an ER diagram.
+3.1 Simple Attribute
+A simple attribute cannot be meaningfully divided into smaller components.
+
+Examples: Salary, Gender, Roll Number.
+3.2 Key Attribute
+A key attribute uniquely identifies each entity instance in a database.
+
+For example, two students can have the same name, but they should not have the same Student ID.
+
+A key attribute is represented using an oval with an underlined attribute name.
+
+Examples: Student_ID, Employee_ID, Product_ID.
+3.3 Composite Attribute
+A composite attribute is an attribute that can be divided into multiple smaller attributes.
+
+For example, Name can be divided into First Name, Middle Name and Last Name.
+
+Examples:
+Composite Attribute	Sub-attributes
+Name	First Name, Middle Name, Last Name
+Address	Street, City, State, PIN Code
+Date of Birth	Day, Month, Year
+
+3.4 Multivalued Attribute
+A multivalued attribute can contain more than one value for a single entity.
+
+For example, a student may have multiple phone numbers or email addresses.
+
+A multivalued attribute is represented using a double oval.
+
+Examples: Phone Numbers, Email Addresses, Skills, Languages Known.
+3.5 Single-Valued Attribute
+A single-valued attribute contains only one value for each entity instance.
+
+Examples: Student ID, Date of Birth, Blood Group.
+3.6 Derived Attribute
+A derived attribute is an attribute whose value can be calculated from another attribute.
+
+For example, Age can be calculated using Date of Birth and the current date.
+
+A derived attribute is represented using a dashed oval.
+Derived Attribute	Calculated From
+Age	Date of Birth
+Total Price	Quantity × Unit Price
+Annual Salary	Monthly Salary × 12
+Total Marks	Individual Subject Marks
+
+4. Relationships
+A relationship represents an association between two or more entities.
+
+For example, a Student enrolls in a Course, an Employee works in a Department, and a Customer places an Order.
+
+A relationship is represented using a diamond in Chen notation.
+5. Types of Relationships (Cardinality)
+Cardinality defines how many instances of one entity can be associated with instances of another entity.
+5.1 One-to-One Relationship (1:1)
+One instance of an entity is associated with at most one instance of another entity, and vice versa.
+Each person is associated with one passport in this simplified database model.
+Examples: Person and Passport, Employee and Employee ID Card, User and User Profile.
+
+Database implementation: A foreign key with a UNIQUE constraint.
+5.2 One-to-Many Relationship (1:*)
+One instance of an entity can be associated with multiple instances of another entity, but each instance of the second entity belongs to at most one instance of the first entity.
+One department can contain multiple employees. Each employee belongs to one department in this model.
+Examples: Department and Employees, Customer and Orders, School and Students.
+
+Database implementation: The primary key of the first entity is stored as a foreign key in the second entity.
+5.3 Many-to-One Relationship (*:1)
+Multiple instances of one entity can be associated with a single instance of another entity.
+
+It is the reverse of a one-to-many relationship.
+Multiple employees can work in the same department.
+Examples: Employees and Department, Orders and Customer, Students and School.
+
+Database implementation: A foreign key is stored on the many side of the relationship.
+5.4 Many-to-Many Relationship (:)
+Multiple instances of one entity can be associated with multiple instances of another entity.
+A student can enroll in multiple courses, and a course can contain multiple students.
+Examples: Students and Courses, Doctors and Patients, Products and Orders, Authors and Books.
+
+Database implementation: A junction table is created to connect both entities.
+
+For example:
+Student_ID	Course_ID
+S101	C01
+S101	C02
+S102	C01
+S103	C02
+S103	C03
+
+Here, both Student_ID and Course_ID are foreign keys, and together they can form a composite primary key.
+6. Relationship Cardinality Comparison
+Relationship	Notation	Example
+One-to-One	1:1	Person — Passport
+One-to-Many	1:*	Department — Employees
+Many-to-One	*:1	Employees — Department
+Many-to-Many	:	Students — Courses
+
+7. Participation Constraints
+Participation constraints specify whether an entity must participate in a relationship.
+Participation	Description	Representation
+Total Participation	Every entity instance must participate in the relationship	Double line
+Partial Participation	Participation is optional	Single line
+
+Minimum and Maximum Cardinality
+Notation	Meaning
+0..1	Zero or one
+1..1	Exactly one
+0..*	Zero or many
+1..*	One or many
+*	Many; minimum not explicitly specified
+
+8. Types of Keys
+Key	Description
+Primary Key	Uniquely identifies each record
+Foreign Key	References a key in another table
+Candidate Key	Minimal set of attributes capable of uniquely identifying a record
+Super Key	Any set of attributes that uniquely identifies a record
+Alternate Key	Candidate key not selected as the primary key
+Composite Key	Key consisting of two or more attributes
+
+9. Example ER Diagram – College Management System
+
+In this system, a department contains multiple students. Each student can enroll in multiple courses, and each course can contain multiple students. The Enrollment entity connects the Student and Course entities.
+10. Advantages of ER Diagrams
+- Provides a clear visual representation of database structure.
+- Helps identify entities, attributes and relationships.
+- Simplifies database design and implementation.
+- Helps identify redundant data.
+- Improves communication between developers and database administrators.
+- Helps establish primary key and foreign key relationships.
+- Provides a foundation for relational database design.
+Conclusion
+Entity Relationship Diagrams are an essential part of database management systems. They help represent real-world objects, their properties, and their relationships in a structured manner. Understanding entities, attributes, keys, cardinality, and participation constraints helps in designing efficient, organized, and maintainable relational databases.

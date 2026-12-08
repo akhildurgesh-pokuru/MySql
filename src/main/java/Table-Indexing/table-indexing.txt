@@ -1,0 +1,242 @@
+# Table Indexing in SQL
+
+## Introduction
+
+Table indexing is a database optimization technique used to improve the speed of data retrieval operations. An index allows the database to locate records without scanning every row in a table.
+
+An index works similarly to the index of a book. Instead of reading every page to find a particular topic, we can use the index to directly locate the required information.
+
+Indexes are particularly useful when working with large datasets and frequently executed queries.
+
+## Creating a Sample Table
+
+```sql
+CREATE TABLE Employee (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(100),
+    department VARCHAR(50),
+    salary DECIMAL(10,2),
+    email VARCHAR(100)
+);
+```
+
+## Inserting Sample Data
+
+```sql
+INSERT INTO Employee VALUES
+(101, 'Rahul', 'IT', 50000, 'rahul@gmail.com'),
+(102, 'Arjun', 'HR', 45000, 'arjun@gmail.com'),
+(103, 'Priya', 'IT', 60000, 'priya@gmail.com'),
+(104, 'Sneha', 'Finance', 55000, 'sneha@gmail.com'),
+(105, 'Kiran', 'IT', 65000, 'kiran@gmail.com');
+```
+
+## 1. Single Column Index
+
+A single column index is created on one column of a table. It improves the performance of queries that frequently search using that column.
+
+### Syntax
+
+```sql
+CREATE INDEX index_name
+ON table_name(column_name);
+```
+
+### Example
+
+```sql
+CREATE INDEX idx_department
+ON Employee(department);
+```
+
+### Query
+
+```sql
+SELECT *
+FROM Employee
+WHERE department = 'IT';
+```
+
+The database can use the index on the department column to locate employees belonging to the IT department.
+
+## 2. Unique Index
+
+A unique index ensures that duplicate non-NULL values cannot be inserted into the indexed column.
+
+### Example
+
+```sql
+CREATE UNIQUE INDEX idx_email
+ON Employee(email);
+```
+
+The email address of each employee must now be unique when a non-NULL value is provided.
+
+```sql
+SELECT *
+FROM Employee
+WHERE email = 'rahul@gmail.com';
+```
+
+## 3. Composite Index
+
+A composite index is created using two or more columns. It is useful when queries frequently filter records using multiple columns.
+
+### Example
+
+```sql
+CREATE INDEX idx_department_salary
+ON Employee(department, salary);
+```
+
+### Query
+
+```sql
+SELECT *
+FROM Employee
+WHERE department = 'IT'
+AND salary > 55000;
+```
+
+The composite index can improve the performance of queries that filter employees based on department and salary.
+
+The order of columns matters. This index can efficiently support searches beginning with department, but generally does not provide the same benefit for searches using salary alone.
+
+## 4. Primary Index
+
+A primary key automatically creates an index in MySQL.
+
+```sql
+CREATE TABLE Student (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100)
+);
+```
+
+The student_id column is indexed automatically.
+
+```sql
+SELECT *
+FROM Student
+WHERE student_id = 101;
+```
+
+## 5. Clustered Index
+
+A clustered index determines how table records are organized in the underlying storage structure.
+
+In MySQL's InnoDB storage engine, the primary key is normally used as the clustered index.
+
+```sql
+CREATE TABLE Product (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    price DECIMAL(10,2)
+);
+```
+
+The product_id primary key acts as the clustered index when using InnoDB.
+
+A table can have only one clustered index.
+
+## 6. Secondary Index
+
+A secondary index is an additional index created on columns other than the clustered index.
+
+```sql
+CREATE INDEX idx_product_name
+ON Product(product_name);
+```
+
+A table can contain multiple secondary indexes.
+
+## 7. Viewing Indexes
+
+The SHOW INDEX command displays the indexes available in a table.
+
+```sql
+SHOW INDEX FROM Employee;
+```
+
+## 8. Analyzing Query Performance
+
+The EXPLAIN command is used to understand how the database executes a query.
+
+```sql
+EXPLAIN
+SELECT *
+FROM Employee
+WHERE department = 'IT';
+```
+
+Important fields in the EXPLAIN output include:
+
+| Field | Description |
+|---|---|
+| possible_keys | Indexes that may be used |
+| key | Index selected by the database |
+| type | Access method used |
+| rows | Estimated number of rows examined |
+| Extra | Additional execution information |
+
+The database optimizer may choose not to use an index when scanning the table is estimated to be more efficient.
+
+## 9. Removing an Index
+
+Indexes that are no longer required can be removed.
+
+```sql
+DROP INDEX idx_department
+ON Employee;
+```
+
+## Types of Indexes
+
+| Index Type | Description |
+|---|---|
+| Single Column Index | Created on one column |
+| Composite Index | Created on multiple columns |
+| Unique Index | Prevents duplicate non-NULL values |
+| Primary Index | Associated with the primary key |
+| Clustered Index | Organizes records in the underlying storage |
+| Secondary Index | Provides an additional data access path |
+| Full-Text Index | Supports text-based searching |
+
+## Advantages
+
+- Improves data retrieval speed.
+- Reduces unnecessary table scans.
+- Improves searching and filtering operations.
+- Can improve sorting and join performance.
+- Helps enforce uniqueness.
+- Improves performance for large datasets.
+
+## Disadvantages
+
+- Requires additional storage space.
+- Can slow down INSERT operations.
+- Can slow down UPDATE and DELETE operations.
+- Requires index maintenance.
+- Unnecessary indexes may reduce overall database performance.
+
+## Use Cases
+
+- Searching employees using employee IDs.
+- Searching customers using email addresses.
+- Filtering products based on category and price.
+- Searching banking transactions using account numbers.
+- Improving e-commerce product search.
+- Optimizing frequently executed database queries.
+
+## Learning Outcomes
+
+- Understanding the purpose of database indexes.
+- Creating single column, unique and composite indexes.
+- Understanding clustered and secondary indexes.
+- Analyzing query performance using EXPLAIN.
+- Identifying suitable columns for indexing.
+- Understanding the advantages and limitations of indexing.
+
+## Conclusion
+
+Table indexing is an important database optimization technique that improves query performance and reduces unnecessary data scanning. Proper index selection helps develop efficient and scalable database applications while maintaining a balance between read and write performance.
